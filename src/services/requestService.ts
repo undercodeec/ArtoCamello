@@ -103,6 +103,14 @@ export async function listPublicServiceRequests(): Promise<PublicServiceRequestP
   return response.json();
 }
 
+export async function markRequestAttended(requestId: string): Promise<ServiceRequest> {
+  const token = getAuthToken();
+  if (!token) throw new Error('No autorizado');
+  const response = await fetch(`${API_URL}/requests/${requestId}/attend`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw await responseError(response, 'No se pudo marcar la solicitud como atendida.');
+  return response.json();
+}
+
 export async function updateServiceRequest(requestId: string, payload: Partial<Omit<CreateRequestPayload, 'visibility' | 'targetProfessionalUserId' | 'categorySlug'>>): Promise<ServiceRequest> {
   const token = getAuthToken();
   if (!token) throw new Error('No autorizado');

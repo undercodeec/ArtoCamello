@@ -182,6 +182,7 @@ enum RequestStatus {
   contact_limit_open
   contact_limit_reached
   quotes_received
+  attended
   hired
   completed
   cancelled

@@ -14,6 +14,9 @@ import { getCurrentAuth } from '@/services/authService';
 import { getCategoryBySlug } from '@/services/categoryService';
 import { createCardIntent, getPaymentMethods, listMyTransfers, type TransferPayment } from '@/services/transferService';
 import { trackMetaEvent } from '@/shared/lib/metaPixel';
+import { matchesLocation } from '@/app/constants/locationSearch';
+import { SERVICE_OPTIONS, matchesServiceCategory } from '@/app/constants/serviceSearch';
+import { matchesBudgetRange, matchesRecentDays } from '@/app/constants/extraSearchFilters';
 
 type Tab = 'inbox' | 'unlocked';
 
@@ -370,6 +373,12 @@ export function MyContacts() {
 
   const [activeTab, setActiveTab] = useState<Tab>('inbox');
   const [searchTerm, setSearchTerm] = useState('');
+  const [inboxCity, setInboxCity] = useState('');
+  const [inboxCategory, setInboxCategory] = useState('');
+  const [inboxUrgency, setInboxUrgency] = useState('');
+  const [inboxMinBudget, setInboxMinBudget] = useState('');
+  const [inboxMaxBudget, setInboxMaxBudget] = useState('');
+  const [inboxRecentDays, setInboxRecentDays] = useState('');
 
   // Inbox (pending leads to pay)
   const [inboxJobs, setInboxJobs] = useState<ProfessionalRequestPreview[]>([]);
@@ -485,7 +494,7 @@ export function MyContacts() {
   // Filtered inbox
   const filteredInbox = inboxJobs.filter((j) => {
     const q = searchTerm.toLowerCase();
-    return (
+    return matchesLocation([j.city], inboxCity) && (!inboxCategory || matchesServiceCategory([j.categorySlug], inboxCategory)) && (!inboxUrgency || j.urgency === inboxUrgency) && matchesBudgetRange(j.estimatedBudget, inboxMinBudget, inboxMaxBudget) && matchesRecentDays(j.createdAt, inboxRecentDays) && (
       j.title.toLowerCase().includes(q) ||
       (j.city || '').toLowerCase().includes(q)
     );
@@ -595,6 +604,15 @@ export function MyContacts() {
       {/* ─── TAB: INBOX ─────────────────────────────────────────── */}
       {activeTab === 'inbox' && (
         <>
+          <div className="grid gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-3">
+            <label className="text-sm font-semibold">Ciudad<input value={inboxCity} onChange={event => setInboxCity(event.target.value)} placeholder="Ej. Quito" className="mt-1 w-full rounded-lg border border-gray-300 p-2 font-normal" /></label>
+            <label className="text-sm font-semibold">Categoría<select value={inboxCategory} onChange={event => setInboxCategory(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 font-normal"><option value="">Todas</option>{SERVICE_OPTIONS.map(option => <option key={option.slug} value={option.slug}>{option.label}</option>)}</select></label>
+            <label className="text-sm font-semibold">Urgencia<select value={inboxUrgency} onChange={event => setInboxUrgency(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 font-normal"><option value="">Todas</option><option value="low">Flexible</option><option value="medium">Próximos días</option><option value="high">Urgente</option></select></label>
+            <label className="text-sm font-semibold">Presupuesto mínimo (USD)<input type="number" min="0" step="0.01" value={inboxMinBudget} onChange={event => setInboxMinBudget(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 font-normal" /></label>
+            <label className="text-sm font-semibold">Presupuesto máximo (USD)<input type="number" min="0" step="0.01" value={inboxMaxBudget} onChange={event => setInboxMaxBudget(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 font-normal" /></label>
+            <label className="text-sm font-semibold">Antigüedad<select value={inboxRecentDays} onChange={event => setInboxRecentDays(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 font-normal"><option value="">Cualquier fecha</option><option value="1">Últimas 24 horas</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option></select></label>
+            {inboxMinBudget !== '' && inboxMaxBudget !== '' && Number(inboxMinBudget) > Number(inboxMaxBudget) && <p role="alert" className="text-sm text-red-700 sm:col-span-3">El presupuesto mínimo no puede superar al máximo.</p>}
+          </div>
           {inboxError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {inboxError} <button type="button" onClick={() => loadData()} className="ml-2 font-semibold underline">Reintentar</button>
           </div>}

@@ -8,6 +8,8 @@ ArtoCamello es una plataforma que conecta clientes que necesitan servicios con p
 
 No envíes documentación de identidad ni comprobantes bancarios al correo indicado salvo que se soliciten por un canal seguro y sea necesario para atender tu caso.
 
+Para consultas generales sobre la plataforma, el **número de soporte** es **+593 98 828 4188**. Este contacto de soporte no sustituye el correo de privacidad pendiente de definir para ejercer tus derechos.
+
 ## 2. A quiénes se aplica y qué datos tratamos
 
 Tratamos datos de visitantes, clientes, profesionales y administradores. Según el uso que hagas de la plataforma, podemos recoger:

@@ -6,6 +6,8 @@
 
 ArtoCamello es operada por **[PENDIENTE: nombre o razón social y RUC]**, domicilio **[PENDIENTE: domicilio en Ecuador]**, teléfono **[PENDIENTE: teléfono]** y correo de atención **[PENDIENTE: correo de soporte]**. La plataforma pone en contacto a clientes que solicitan servicios con profesionales que desean cotizarlos. ArtoCamello facilita la publicación, búsqueda y contratación de acceso a los datos de una solicitud; **no realiza ni cobra por cuenta propia los trabajos contratados entre cliente y profesional**.
 
+El **número de soporte** de la plataforma es **+593 98 828 4188**; no reemplaza los datos pendientes de identificación legal del operador.
+
 Al registrarte y usar la plataforma aceptas estos términos. Consulta la [Política de privacidad](/politica-de-privacidad) para conocer el tratamiento de datos; leerla o aceptar estos términos no sustituye el consentimiento específico que pueda requerirse para otros tratamientos.
 
 ## 2. Cuentas y uso permitido
@@ -35,6 +37,8 @@ El profesional responde por la veracidad de su perfil, certificaciones, fotos, c
 ## 6. Reembolsos, incidencias y soporte
 
 Si detectas un cobro duplicado, un pago confirmado sin contacto asignado o una falla técnica que impida acceder al contacto adquirido, comunícalo por **[PENDIENTE: correo de soporte]** indicando la referencia del pago, sin enviar contraseñas ni datos bancarios sensibles. Revisaremos cada caso y, cuando corresponda, corregiremos el problema o devolveremos el importe según las circunstancias y los derechos aplicables. También puedes reportar una referencia errónea o un comprobante rechazado por error.
+
+También puedes comunicarte al **número de soporte +593 98 828 4188** para reportar incidencias, sin enviar contraseñas ni datos bancarios sensibles.
 
 La falta de respuesta del cliente, por sí sola, no garantiza un reembolso: el pago cubre el acceso al contacto, no la contratación del profesional. Esto no limita derechos irrenunciables ni impide presentar una reclamación que se evaluará individualmente. **[PENDIENTE: definir y validar el procedimiento, canal, plazos de respuesta y devolución antes de publicación definitiva.]**
 

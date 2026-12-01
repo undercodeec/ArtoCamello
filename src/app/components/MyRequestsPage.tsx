@@ -6,7 +6,7 @@ import {
   Quote, QuoteStatus, QUOTE_STATUS_LABELS,
 } from '@/domain/types';
 import { MAX_PROFESSIONALS_PER_REQUEST } from '@/domain/constants';
-import { listRequestsByClient, cancelRequest, completeRequest, updateServiceRequest } from '@/services/requestService';
+import { listRequestsByClient, cancelRequest, completeRequest, updateServiceRequest, markRequestAttended } from '@/services/requestService';
 import { listQuotesByRequest, acceptQuote } from '@/services/quoteService';
 import { postReview } from '@/services/professionalService';
 import { getCurrentAuth } from '@/services/authService';
@@ -107,6 +107,17 @@ export function MyRequestsPage() {
     finally { setActionBusy(false); }
   };
 
+  const handleAttended = async (id: string) => {
+    if (!window.confirm('¿Confirmas que un profesional se contactó contigo? La publicación dejará de aceptar nuevas compras de contacto.')) return;
+    setActionBusy(true); setActionError(''); setActionSuccess('');
+    try {
+      await markRequestAttended(id);
+      await loadRequests();
+      setActionSuccess('Solicitud marcada como atendida. Ya no se ofrecerán nuevas compras de contacto.');
+    } catch (cause) { setActionError(cause instanceof Error ? cause.message : 'No se pudo marcar la solicitud como atendida.'); }
+    finally { setActionBusy(false); }
+  };
+
   const handleComplete = async (id: string) => {
     setActionBusy(true); setActionError(''); setActionSuccess('');
     try {
@@ -142,6 +153,7 @@ export function MyRequestsPage() {
       case RequestStatus.HIRED:
         return { color: 'bg-purple-100 text-purple-800 border-purple-200', icon: Users };
       case RequestStatus.COMPLETED:
+      case RequestStatus.ATTENDED:
         return { color: 'bg-green-100 text-green-800 border-green-200', icon: CheckCircle };
       case RequestStatus.CANCELLED:
         return { color: 'bg-red-100 text-red-800 border-red-200', icon: XCircle };
@@ -152,6 +164,7 @@ export function MyRequestsPage() {
 
   const isActive = (status: RequestStatus) =>
     status !== RequestStatus.COMPLETED &&
+    status !== RequestStatus.ATTENDED &&
     status !== RequestStatus.CANCELLED;
 
   return (
@@ -295,8 +308,7 @@ export function MyRequestsPage() {
                                         ✗ Rechazado
                                       </span>
                                     ) : (
-                                      request.status !== RequestStatus.HIRED &&
-                                      request.status !== RequestStatus.COMPLETED && (
+                                      isActive(request.status) && request.status !== RequestStatus.HIRED && (
                                         <button
                                           onClick={() => handleAcceptQuote(quote.id)}
                                           disabled={actionBusy}
@@ -328,7 +340,8 @@ export function MyRequestsPage() {
                     )}
 
                     {request.status === RequestStatus.HIRED && (
-                      <div className="flex justify-end border-t border-gray-100 pt-4 mt-2">
+                      <div className="flex flex-wrap justify-end items-center gap-4 border-t border-gray-100 pt-4 mt-2">
+                        {request.visibility === 'marketplace' && request.purchaseCount > 0 && <button type="button" disabled={actionBusy} onClick={() => handleAttended(request.id)} className="rounded-lg bg-[#101828] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Marcar como atendida</button>}
                         <button type="button" disabled={actionBusy} onClick={() => handleComplete(request.id)} className="rounded-lg bg-[#101828] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Marcar trabajo como completado</button>
                       </div>
                     )}

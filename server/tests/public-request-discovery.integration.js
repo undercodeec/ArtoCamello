@@ -58,6 +58,7 @@ test('public request discovery exposes only anonymized open marketplace requests
       title: 'Servicio de fontaneria',
       city: 'Quito',
       urgency: 'high',
+      status: 'contact_limit_open',
       estimatedBudget: 80,
       createdAt: publicRequest.createdAt.toJSON(),
     });

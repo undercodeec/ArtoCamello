@@ -608,6 +608,7 @@ app.post('/api/requests', authenticateToken, async (req: AuthRequest, res: Respo
       body.categorySlug = canonicalServiceCategory(body.categorySlug);
     }
     if (!['direct', 'marketplace'].includes(body.visibility) || !validRequestFields(body)
+      || (body.visibility === 'marketplace' && !body.contactName?.trim())
       || (body.visibility === 'direct' ? typeof body.targetProfessionalUserId !== 'string' : body.targetProfessionalUserId != null)) {
       res.status(400).json({ error: 'Datos de solicitud inválidos' }); return;
     }
@@ -699,13 +700,14 @@ app.get('/api/requests/public', async (req: Request, res: Response): Promise<voi
       where: {
         tenantId,
         visibility: 'marketplace',
-        status: { in: ['contact_limit_open', 'matching'] },
+        status: { in: ['contact_limit_open', 'matching', 'attended'] },
       },
       select: {
         id: true,
         categorySlug: true,
         city: true,
         urgency: true,
+        status: true,
         estimatedBudget: true,
         createdAt: true,
       },
@@ -1320,6 +1322,27 @@ app.post('/api/quotes/:id/accept', authenticateToken, async (req: AuthRequest, r
 // ====================================================================
 // RUTAS DE PETICIONES (CANCELAR Y COMPLETAR)
 // ====================================================================
+
+app.post('/api/requests/:id/attend', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (req.user!.role !== 'client') { res.status(403).json({ error: 'No autorizado' }); return; }
+    const { id } = req.params;
+    const result = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`${req.user!.tenantId}:${id}`}))`;
+      const request = await tx.serviceRequest.findFirst({ where: { id, tenantId: req.user!.tenantId, clientId: req.user!.userId, visibility: 'marketplace' } });
+      if (!request) return { error: 'Solicitud no encontrada', status: 404 };
+      if (!isOpenRequest(request.status)) return { error: 'Esta solicitud ya no está disponible para marcarla como atendida.', status: 409 };
+      const paid = await tx.leadPurchase.findFirst({ where: { tenantId: req.user!.tenantId, requestId: id, status: 'paid' }, select: { id: true } });
+      if (!paid) return { error: 'Debe existir al menos un contacto desbloqueado antes de marcar la solicitud como atendida.', status: 409 };
+      if (await hasUnresolvedRequestPayment(tx, req.user!.tenantId, id)) return { error: 'Hay un pago en curso. Espera su resolución o contacta a soporte.', status: 409 };
+      const changed = await tx.serviceRequest.updateMany({ where: { id, tenantId: req.user!.tenantId, clientId: req.user!.userId, status: { in: [...OPEN_REQUEST_STATUSES] } }, data: { status: 'attended' } });
+      if (!changed.count) return { error: 'La solicitud ya no está disponible.', status: 409 };
+      return { updated: await tx.serviceRequest.findUniqueOrThrow({ where: { id } }) };
+    });
+    if ('error' in result) { res.status(result.status || 409).json({ error: result.error }); return; }
+    res.status(200).json(result.updated);
+  } catch (error) { console.error('Error marking request attended:', error); res.status(500).json({ error: 'No se pudo marcar la solicitud como atendida.' }); }
+});
 
 app.post('/api/requests/:id/cancel', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
   try {

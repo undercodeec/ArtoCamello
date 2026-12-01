@@ -68,29 +68,30 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
   };
 
   const field = (name: keyof RequestFormValues, label: string, type = 'text', required = true) => (
-    <div><label htmlFor={`publish-${name}`} className="mb-1 block text-sm font-semibold text-[#101828]">{label}</label>
+    <div><label htmlFor={`publish-${name}`} className="mb-1 block text-sm font-semibold text-[#101828]">{label}{required && <span aria-hidden="true"> *</span>}</label>
       <input id={`publish-${name}`} type={type} value={values[name]} onChange={e => set(name, e.target.value)} required={required}
         className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FFCA0C]" /></div>
   );
 
   return <section id="publicar-solicitud" aria-labelledby="publish-heading" className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
       <h2 id="publish-heading" className="text-2xl font-bold text-[#101828]">Publica el servicio que necesitas</h2>
+      <p className="mt-2 text-sm text-gray-600">Los campos marcados con * son obligatorios para publicar la solicitud.</p>
        <p className="mt-2 text-gray-600">Publicar es gratis. Los profesionales elegibles de la categoría verán una vista previa sin tu dirección ni datos de contacto. Podrán contactarte tras pagar por desbloquearlos; las conversaciones pueden ocurrir fuera de la plataforma. No se garantiza una cantidad de propuestas ni un plazo de respuesta.</p>
       <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Borrador guardado en esta sesión. Solo será visible para profesionales cuando pulses Publicar solicitud.</p>
       <form onSubmit={submit} className="mt-7 space-y-5">
-        <div><label htmlFor="publish-categorySlug" className="mb-1 block text-sm font-semibold">Categoría</label>
+        <div><label htmlFor="publish-categorySlug" className="mb-1 block text-sm font-semibold">Categoría <span aria-hidden="true">*</span></label>
           <select id="publish-categorySlug" value={values.categorySlug} onChange={e => set('categorySlug', e.target.value)} required className="w-full rounded-lg border border-gray-300 px-4 py-3">
             <option value="">Selecciona una categoría</option>{categories.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select></div>
         {field('title', 'Título de la necesidad')}
-        <div><label htmlFor="publish-description" className="mb-1 block text-sm font-semibold">Descripción</label>
+        <div><label htmlFor="publish-description" className="mb-1 block text-sm font-semibold">Descripción <span aria-hidden="true">*</span></label>
           <textarea id="publish-description" value={values.description} onChange={e => set('description', e.target.value)} required rows={4} className="w-full rounded-lg border border-gray-300 px-4 py-3" /></div>
         <div className="grid gap-5 sm:grid-cols-2"><div>{field('city', 'Ciudad')}<p className="mt-1 text-xs text-gray-500">Escribe solo la ciudad (por ejemplo, Quito); la dirección se mantiene privada.</p></div>{field('location', 'Dirección privada')}</div>
-        <div className="grid gap-5 sm:grid-cols-2"><div><label htmlFor="publish-urgency" className="mb-1 block text-sm font-semibold">Urgencia</label>
-          <select id="publish-urgency" value={values.urgency} onChange={e => set('urgency', e.target.value)} className="w-full rounded-lg border border-gray-300 px-4 py-3">
+        <div className="grid gap-5 sm:grid-cols-2"><div><label htmlFor="publish-urgency" className="mb-1 block text-sm font-semibold">Urgencia <span aria-hidden="true">*</span></label>
+          <select id="publish-urgency" value={values.urgency} onChange={e => set('urgency', e.target.value)} required className="w-full rounded-lg border border-gray-300 px-4 py-3">
             <option value="low">Flexible</option><option value="medium">Próximos días</option><option value="high">Lo antes posible</option>
           </select></div>{field('preferredDate', 'Fecha preferida (opcional)', 'date', false)}</div>
-        {field('estimatedBudget', 'Presupuesto estimado (USD)', 'number')}
+        <div>{field('estimatedBudget', 'Presupuesto estimado (USD)', 'number')}<p className="mt-1 text-xs text-gray-500">Debe ser mayor a cero.</p></div>
         <h2 className="border-t pt-5 text-xl font-bold">Tus datos de contacto</h2>
         <div className="grid gap-5 sm:grid-cols-2">{field('contactName', 'Nombre')}{field('contactEmail', 'Correo', 'email')}</div>
         {field('contactPhone', 'Teléfono', 'tel')}

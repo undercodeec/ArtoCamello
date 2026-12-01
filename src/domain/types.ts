@@ -17,6 +17,7 @@ export enum RequestStatus {
   CONTACT_LIMIT_OPEN = 'contact_limit_open',
   CONTACT_LIMIT_REACHED = 'contact_limit_reached',
   QUOTES_RECEIVED = 'quotes_received',
+  ATTENDED = 'attended',
   HIRED = 'hired',
   COMPLETED = 'completed',
   CANCELLED = 'cancelled',
@@ -113,7 +114,7 @@ export type ProfessionalRequestPreview = Pick<ServiceRequest,
 > & { costUSD: number; city: string | null; visibility: 'direct' | 'marketplace' };
 
 export type PublicServiceRequestPreview = Pick<ServiceRequest,
-  'id' | 'categorySlug' | 'title' | 'urgency' | 'estimatedBudget' | 'createdAt'
+  'id' | 'categorySlug' | 'title' | 'urgency' | 'estimatedBudget' | 'createdAt' | 'status'
 > & { city: string | null };
 
 export interface LeadPurchase {
@@ -178,6 +179,7 @@ export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
   [RequestStatus.CONTACT_LIMIT_OPEN]: 'Recibiendo presupuestos',
   [RequestStatus.CONTACT_LIMIT_REACHED]: 'Límite de contactos alcanzado',
   [RequestStatus.QUOTES_RECEIVED]: 'Presupuestos recibidos',
+  [RequestStatus.ATTENDED]: 'Atendida',
   [RequestStatus.HIRED]: 'Profesional contratado',
   [RequestStatus.COMPLETED]: 'Completado',
   [RequestStatus.CANCELLED]: 'Cancelado',

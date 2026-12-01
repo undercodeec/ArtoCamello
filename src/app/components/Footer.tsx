@@ -92,6 +92,9 @@ export function Footer() {
           ))}
         </div>
 
+        <p className="mb-8 text-sm text-[#404145]">
+          Número de soporte: <a href="tel:+593988284188" className="font-semibold hover:underline">+593 98 828 4188</a>
+        </p>
         <div className="border-t border-gray-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-4 text-[#74767e]">
             <img src={logoArtocamello} alt="ArtoCamello" style={{ height: '75px', width: 'auto', objectFit: 'contain' }} />

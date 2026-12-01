@@ -84,6 +84,8 @@ test('a client request appears in client history and matching professional inbox
     const cityResponse = await request('/api/requests', 'POST', clientToken, { ...payload, city: 'Quito', title: 'Solicitud con ciudad reconocida' });
     assert.equal(cityResponse.status, 201, cityResponse.body);
     const cityRequestId = JSON.parse(cityResponse.body).id;
+    assert.equal((await request(`/api/requests/${cityRequestId}/attend`, 'POST', clientToken)).status, 409, 'No se puede marcar atendida sin contacto pagado');
+    assert.equal((await request(`/api/requests/${cityRequestId}/attend`, 'POST', professionalToken)).status, 403);
     await prisma.professionalProfile.update({ where: { userId: otherProfessionalId }, data: { serviceZones: ['Guayaquil'] } });
     const otherCityInbox = JSON.parse((await request('/api/requests/available', 'GET', otherProfessionalToken)).body);
     assert.ok(!otherCityInbox.some(item => item.id === cityRequestId));
@@ -100,6 +102,17 @@ test('a client request appears in client history and matching professional inbox
     await assert.rejects(allocateLead(prisma, cityPaymentId, tenantId, 'test-zone-changed'), /Solicitud no disponible/);
     await prisma.professionalProfile.update({ where: { userId: otherProfessionalId }, data: { serviceZones: ['Quito'] } });
     assert.equal((await allocateLead(prisma, cityPaymentId, tenantId, 'test-zone-restored')).status, 'allocated');
+    const pendingCityIntent = await request('/api/payments/transfer-intents', 'POST', professionalToken, { requestId: cityRequestId });
+    assert.equal(pendingCityIntent.status, 201, pendingCityIntent.body);
+    assert.equal((await request(`/api/requests/${cityRequestId}/attend`, 'POST', clientToken)).status, 409, 'Un pago en curso impide cerrar la solicitud');
+    await prisma.payment.update({ where: { id: JSON.parse(pendingCityIntent.body).payment.id }, data: { status: 'expired' } });
+    const attended = await request(`/api/requests/${cityRequestId}/attend`, 'POST', clientToken);
+    assert.equal(attended.status, 200, attended.body);
+    assert.equal(JSON.parse(attended.body).status, 'attended');
+    const publicAfterAttended = JSON.parse((await request('/api/requests/public', 'GET', clientToken)).body);
+    assert.equal(publicAfterAttended.find(item => item.id === cityRequestId)?.status, 'attended');
+    assert.ok(!JSON.parse((await request('/api/requests/available', 'GET', professionalToken)).body).some(item => item.id === cityRequestId));
+    assert.notEqual((await request('/api/payments/transfer-intents', 'POST', professionalToken, { requestId: cityRequestId })).status, 201);
 
     const listed = await request('/api/requests/client', 'GET', clientToken);
     assert.equal(listed.status, 200);

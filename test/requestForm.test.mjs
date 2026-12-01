@@ -15,6 +15,16 @@ test('publishing requires a positive budget and complete contact and location', 
   assert.match(validateRequestForm({ ...valid, contactEmail: 'invalid' }), /correo/i);
 });
 
+test('all publication fields except preferred date must be filled in', () => {
+  for (const field of ['categorySlug', 'title', 'description', 'city', 'location', 'estimatedBudget', 'contactName', 'contactEmail', 'contactPhone']) {
+    assert.notEqual(validateRequestForm({ ...valid, [field]: '   ' }), null, `${field} must be required`);
+  }
+  assert.match(validateRequestForm({ ...valid, urgency: '' }), /urgencia/i);
+  assert.equal(validateRequestForm({ ...valid, preferredDate: '' }), null);
+  assert.match(validateRequestForm({ ...valid, estimatedBudget: '1000001' }), /presupuesto/i);
+  assert.match(validateRequestForm({ ...valid, contactPhone: '123' }), /teléfono/i);
+});
+
 test('marketplace payload keeps city separate from the private address', () => {
   assert.deepEqual(toRequestPayload(valid), {
     visibility: 'marketplace', categorySlug: 'fontaneria', title: 'Reparar lavabo', description: 'Pierde agua',

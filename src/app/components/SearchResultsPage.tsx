@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, MessageSquare, Heart, Star, MapPin, Clock, BriefcaseBusiness } from 'lucide-react';
+import { MessageSquare, Heart, Star, MapPin, Clock, BriefcaseBusiness } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { getPublicProfessionals, PublicProfessional } from '@/services/professionalService';
 import { trackMetaEvent } from '@/shared/lib/metaPixel';
-import { matchesProfessionalSearch, matchesServiceCategory, serviceLabel } from '@/app/constants/serviceSearch';
+import { matchesProfessionalSearch, matchesServiceCategory, serviceLabel, SERVICE_OPTIONS, normalizeServiceText } from '@/app/constants/serviceSearch';
+import { matchesLocation } from '@/app/constants/locationSearch';
+import { matchesBudgetRange, matchesMinimum, matchesRecentDays } from '@/app/constants/extraSearchFilters';
 import { listPublicServiceRequests } from '@/services/requestService';
-import { PublicServiceRequestPreview } from '@/domain/types';
+import { PublicServiceRequestPreview, RequestStatus, URGENCY_LABELS } from '@/domain/types';
 import { getCurrentAuth } from '@/services/authService';
 
 // Default images for fallback
@@ -14,10 +16,19 @@ const DEFAULT_PORTFOLIO = "https://images.unsplash.com/photo-1581561515456-426c1
 
 export function SearchResultsPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const categoryFilter = searchParams.get('c');
   const searchQuery = searchParams.get('q');
   const [activeView, setActiveView] = useState<'professionals' | 'clients'>(searchParams.get('view') === 'clients' ? 'clients' : 'professionals');
+  const [locationFilter, setLocationFilter] = useState('');
+  const [urgencyFilter, setUrgencyFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [minRating, setMinRating] = useState('');
+  const [minExperience, setMinExperience] = useState('');
+  const [minBudget, setMinBudget] = useState('');
+  const [maxBudget, setMaxBudget] = useState('');
+  const [recentDays, setRecentDays] = useState('');
 
   const [professionals, setProfessionals] = useState<PublicProfessional[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,14 +72,22 @@ export function SearchResultsPage() {
   const filteredProfessionals = React.useMemo(() => {
     return professionals.filter(pro =>
       (!categoryFilter || matchesServiceCategory(pro.profile?.categories || [], categoryFilter)) &&
-      (!searchQuery || matchesProfessionalSearch(pro, searchQuery))
+      (!searchQuery || matchesProfessionalSearch(pro, searchQuery)) &&
+      matchesLocation([pro.profile?.city, ...(pro.profile?.serviceZones || [])], locationFilter) &&
+      (!verifiedOnly || !!pro.profile?.verified) &&
+      (!minRating || ((pro.profile?.reviewCount || 0) > 0 && matchesMinimum(pro.profile?.rating || 0, minRating))) &&
+      matchesMinimum(pro.profile?.experienceYears || 0, minExperience)
     );
-  }, [professionals, categoryFilter, searchQuery]);
+  }, [professionals, categoryFilter, searchQuery, locationFilter, verifiedOnly, minRating, minExperience]);
 
   const filteredRequests = React.useMemo(() => requests.filter(request =>
     (!categoryFilter || matchesServiceCategory([request.categorySlug], categoryFilter)) &&
-    (!searchQuery || `${request.categorySlug} ${request.city || ''}`.toLowerCase().includes(searchQuery.toLowerCase()))
-  ), [requests, categoryFilter, searchQuery]);
+    (!searchQuery || matchesServiceCategory([request.categorySlug], searchQuery) || normalizeServiceText(`${request.categorySlug} ${request.city || ''}`).includes(normalizeServiceText(searchQuery))) &&
+    matchesLocation([request.city], locationFilter) &&
+    (!urgencyFilter || request.urgency === urgencyFilter) &&
+    (!statusFilter || (statusFilter === 'attended' ? request.status === RequestStatus.ATTENDED : request.status !== RequestStatus.ATTENDED)) &&
+    matchesBudgetRange(request.estimatedBudget, minBudget, maxBudget) && matchesRecentDays(request.createdAt, recentDays)
+  ), [requests, categoryFilter, searchQuery, locationFilter, urgencyFilter, statusFilter, minBudget, maxBudget, recentDays]);
 
   const openClientOpportunities = () => {
     const auth = getCurrentAuth();
@@ -95,12 +114,30 @@ export function SearchResultsPage() {
             ? (loading ? 'Buscando...' : loadError ? 'No se pudieron cargar los resultados' : `${filteredProfessionals.length} resultados`)
             : (requestsLoading ? 'Buscando...' : requestsError ? 'No se pudieron cargar los resultados' : `${filteredRequests.length} resultados`)}
         </p>
-        <div className="flex items-center text-sm font-medium text-[#62646A] cursor-pointer">
-          <span className="mr-1">Ordenar por:</span>
-          <span className="font-bold text-[#404145] flex items-center">
-            Relevancia <ChevronDown className="w-4 h-4 ml-1" />
-          </span>
-        </div>
+      </div>
+
+      <div className="mb-6 grid gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Filtros de búsqueda">
+        <label className="text-sm font-semibold text-gray-700">Ubicación (ciudad o zona)
+          <input value={locationFilter} onChange={event => setLocationFilter(event.target.value)} placeholder="Ej. Quito" className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal" />
+        </label>
+        <label className="text-sm font-semibold text-gray-700">Categoría
+          <select value={categoryFilter || ''} onChange={event => { const next = new URLSearchParams(searchParams); if (event.target.value) next.set('c', event.target.value); else next.delete('c'); setSearchParams(next); }} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal">
+            <option value="">Todas las categorías</option>{categoryFilter && !SERVICE_OPTIONS.some(option => option.slug === categoryFilter) && <option value={categoryFilter}>{serviceLabel(categoryFilter)}</option>}{SERVICE_OPTIONS.map(option => <option key={option.slug} value={option.slug}>{option.label}</option>)}
+          </select>
+        </label>
+        {activeView === 'professionals' ? <>
+          <label className="text-sm font-semibold text-gray-700">Calificación mínima<select value={minRating} onChange={event => setMinRating(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"><option value="">Todas</option>{[3, 4, 4.5, 5].map(value => <option key={value} value={value}>{value} estrellas</option>)}</select></label>
+          <label className="text-sm font-semibold text-gray-700">Experiencia mínima<select value={minExperience} onChange={event => setMinExperience(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"><option value="">Todas</option>{[1, 3, 5, 10].map(value => <option key={value} value={value}>{value} años</option>)}</select></label>
+          <label className="flex items-center gap-2 text-sm font-semibold text-gray-700"><input type="checkbox" checked={verifiedOnly} onChange={event => setVerifiedOnly(event.target.checked)} /> Solo profesionales verificados</label>
+        </> : <>
+          <label className="text-sm font-semibold text-gray-700">Urgencia<select value={urgencyFilter} onChange={event => setUrgencyFilter(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"><option value="">Todas</option><option value="low">Flexible</option><option value="medium">Próximos días</option><option value="high">Urgente</option></select></label>
+          <label className="text-sm font-semibold text-gray-700">Estado<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"><option value="">Todos</option><option value="open">Disponibles</option><option value="attended">Atendidas</option></select></label>
+          <label className="text-sm font-semibold text-gray-700">Presupuesto mínimo (USD)<input type="number" min="0" step="0.01" value={minBudget} onChange={event => setMinBudget(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal" /></label>
+          <label className="text-sm font-semibold text-gray-700">Presupuesto máximo (USD)<input type="number" min="0" step="0.01" value={maxBudget} onChange={event => setMaxBudget(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal" /></label>
+          <label className="text-sm font-semibold text-gray-700">Antigüedad<select value={recentDays} onChange={event => setRecentDays(event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal"><option value="">Cualquier fecha</option><option value="1">Últimas 24 horas</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option></select></label>
+        </>}
+        {activeView === 'clients' && minBudget !== '' && maxBudget !== '' && Number(minBudget) > Number(maxBudget) && <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-4">El presupuesto mínimo no puede superar al máximo.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2 lg:col-span-4"><p className="text-xs text-gray-500">La ubicación usa solo ciudades y zonas públicas registradas. Las solicitudes muestran hasta las 100 publicaciones más recientes. La calificación requiere reseñas verificadas.</p><button type="button" onClick={() => { setLocationFilter(''); setUrgencyFilter(''); setStatusFilter(''); setVerifiedOnly(false); setMinRating(''); setMinExperience(''); setMinBudget(''); setMaxBudget(''); setRecentDays(''); const next = new URLSearchParams(searchParams); next.delete('c'); next.delete('q'); setSearchParams(next); }} className="text-sm font-semibold text-blue-700 underline">Limpiar filtros y búsqueda</button></div>
       </div>
 
       <div className="mb-6 inline-flex w-full rounded-xl border border-gray-200 bg-white p-1 sm:w-auto" role="tablist" aria-label="Tipo de resultados">
@@ -199,6 +236,7 @@ export function SearchResultsPage() {
                     </p>
 
                     {/* Zone / Languages */}
+                    {pro.profile?.city && <div className="text-xs text-gray-500 mb-2">Ciudad: {pro.profile.city}</div>}
                     {pro.profile?.serviceZones && pro.profile.serviceZones.length > 0 && (
                       <div className="text-xs font-semibold text-[#404145] mb-2 truncate">
                         Zonas: <span className="font-normal text-gray-500">{pro.profile.serviceZones.slice(0, 2).join(', ')}</span>
@@ -250,14 +288,16 @@ export function SearchResultsPage() {
                     <span className="flex shrink-0 items-center gap-1 text-xs text-gray-500"><Clock className="h-3.5 w-3.5" />{new Date(request.createdAt).toLocaleDateString('es-EC')}</span>
                   </div>
                   <h3 className="mb-2 text-lg font-bold text-[#101828]">{request.title}</h3>
+                  {request.status === RequestStatus.ATTENDED && <p className="mb-3 text-sm font-bold text-green-700">Atendida · confirmada por el cliente</p>}
                   <div className="mb-5 space-y-2 text-sm text-gray-600">
                     <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-gray-400" />{request.city || 'Ciudad no indicada'}</p>
                     <p>Presupuesto estimado: <span className="font-semibold text-[#101828]">${request.estimatedBudget.toFixed(2)} USD</span></p>
+                    <p>Urgencia: {URGENCY_LABELS[request.urgency]}</p>
                   </div>
                   <p className="mb-4 text-xs leading-relaxed text-gray-500">Los datos de contacto y la ubicación exacta se protegen hasta que un profesional desbloquea la oportunidad.</p>
-                  <button type="button" onClick={openClientOpportunities} className="mt-auto rounded-lg bg-[#FFCA0C] px-4 py-2.5 text-sm font-bold text-[#101828] transition-colors hover:bg-[#e6b60b]">
+                  {request.status !== RequestStatus.ATTENDED && <button type="button" onClick={openClientOpportunities} className="mt-auto rounded-lg bg-[#FFCA0C] px-4 py-2.5 text-sm font-bold text-[#101828] transition-colors hover:bg-[#e6b60b]">
                     Soy profesional: ver oportunidades
-                  </button>
+                  </button>}
                 </article>
               ))}
             </div>
