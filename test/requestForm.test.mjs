@@ -32,3 +32,9 @@ test('marketplace payload keeps city separate from the private address', () => {
     contactName: 'Ana', contactEmail: 'ana@example.com', contactPhone: '0991234567',
   });
 });
+
+test('the published budget retains its cents instead of becoming the lead fee', () => {
+  const values = { ...valid, estimatedBudget: '73.45' };
+  assert.equal(validateRequestForm(values), null);
+  assert.equal(toRequestPayload(values).estimatedBudget, 73.45);
+});

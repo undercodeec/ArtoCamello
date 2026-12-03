@@ -14,6 +14,7 @@ export function ExploreJobs() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [jobs, setJobs] = useState<ProfessionalRequestPreview[]>([]);
   const [jobsError, setJobsError] = useState('');
+  const [jobsLoading, setJobsLoading] = useState(true);
   const [purchasedSet, setPurchasedSet] = useState<Set<string>>(new Set());
   const [loadingPayment, setLoadingPayment] = useState<string | null>(null);
   const [transferAvailable, setTransferAvailable] = useState(false);
@@ -29,8 +30,9 @@ export function ExploreJobs() {
   }, []);
 
   const loadJobs = async () => {
-    if (!auth.userId) return;
+    if (!auth.userId) { setJobsLoading(false); return; }
     setJobsError('');
+    setJobsLoading(true);
     try {
       const available = await listMatchingRequestsForProfessional(auth.userId);
       setJobs(available);
@@ -42,6 +44,8 @@ export function ExploreJobs() {
       setPurchasedSet(purchased);
     } catch (cause) {
       setJobsError(cause instanceof Error ? cause.message : 'No se pudieron cargar los trabajos.');
+    } finally {
+      setJobsLoading(false);
     }
   };
 
@@ -118,6 +122,7 @@ export function ExploreJobs() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-[#101828]">Mercado de Trabajos</h1>
+          <p className="text-gray-500 mt-1">Aquí aparecen solicitudes abiertas que coinciden con tus categorías y zona de servicio. La identidad y el perfil de cada cliente permanecen privados hasta que se confirme el pago; los contactos adquiridos están en Mis contactos.</p>
           <p className="text-gray-500 mt-1">Pagas por acceder al contacto, no por un trabajo o una respuesta garantizados. Confirma que puedes atender la zona antes de pagar.</p>
         </div>
         {/* Info modelo de negocio */}
@@ -156,11 +161,11 @@ export function ExploreJobs() {
 
       {/* Jobs List */}
       {jobsError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{jobsError} <button type="button" onClick={loadJobs} className="ml-2 font-semibold underline">Reintentar</button></div>}
-      {filteredJobs.length === 0 ? (
+      {jobsLoading ? <p role="status" className="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-600">Cargando oportunidades...</p> : jobsError ? null : filteredJobs.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
           <Search className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <h3 className="text-xl font-bold text-[#101828] mb-2">No hay trabajos disponibles ahora</h3>
-          <p className="text-gray-500">Vuelve más tarde o amplía tus categorías de servicio para ver más oportunidades.</p>
+          <p className="text-gray-500">Vuelve más tarde, revisa los filtros o tus categorías y zonas de servicio. Si ya desbloqueaste un contacto, búscalo en Mis contactos.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -186,6 +191,7 @@ export function ExploreJobs() {
                   </div>
 
                   <h3 className="text-xl font-bold text-[#101828] mb-2">{job.title}</h3>
+                  <p className="text-sm font-semibold text-gray-700 mb-2">Cliente · identidad protegida</p>
                   <p className="text-gray-600 text-sm mb-4">{job.visibility === 'direct' ? 'Solicitud dirigida exclusivamente a ti.' : 'Solicitud abierta a varios profesionales elegibles.'} Los datos completos se habilitan tras el pago.</p>
 
                   <div className="space-y-2 text-sm text-gray-600">
@@ -201,7 +207,7 @@ export function ExploreJobs() {
                   {/* Presupuesto y costo */}
                   <div className="mt-4 p-3 bg-gray-50 rounded-lg flex justify-between items-center">
                     <div>
-                      <p className="text-xs text-gray-500">Presupuesto del cliente</p>
+                      <p className="text-xs text-gray-500">Presupuesto estimado del trabajo (cliente)</p>
                       <p className="font-bold text-[#101828]">${job.estimatedBudget.toFixed(2)} USD</p>
                     </div>
                     <div className="text-right">

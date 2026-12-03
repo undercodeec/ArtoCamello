@@ -40,6 +40,7 @@ export interface UnlockedContact {
   requestTitle: string;
   description: string;
   clientName: string;
+  clientAvatarUrl?: string | null;
   clientPhone: string;
   clientEmail: string;
   location: string;

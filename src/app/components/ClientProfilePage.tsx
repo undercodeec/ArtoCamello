@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { User, MapPin, Bell, Save, Plus, Trash2, Edit2, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import { User, MapPin, Bell, Save, Plus, Trash2, Edit2, Loader2, CheckCircle, AlertCircle, Camera } from 'lucide-react';
 import { useAuth } from '@/shared/context/AuthContext';
 import { requestPasswordReset } from '@/services/authService';
 
@@ -26,6 +26,9 @@ export function ClientProfilePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarChanged, setAvatarChanged] = useState(false);
+  const [readingAvatar, setReadingAvatar] = useState(false);
 
   // States
   const [personalData, setPersonalData] = useState({
@@ -49,7 +52,7 @@ export function ClientProfilePage() {
   const fetchProfile = async () => {
     setLoading(true);
     const token = sessionStorage.getItem('authToken');
-    if (!token) return;
+    if (!token) { setLoading(false); setErrorMsg('Inicia sesión nuevamente para ver tu perfil.'); return; }
 
     try {
       const res = await fetch(`${API_URL}/client/profile`, {
@@ -63,6 +66,8 @@ export function ClientProfilePage() {
         email: data.user?.email || '',
         phone: data.user?.phone || ''
       });
+      setAvatarUrl(data.user?.avatarUrl || '');
+      setAvatarChanged(false);
       setAccountProvider(data.user?.authProvider || 'local');
 
       if (data.profile?.addresses) {
@@ -101,11 +106,12 @@ export function ClientProfilePage() {
   };
 
   const handleSave = async () => {
+    if (readingAvatar) return;
     setIsSaving(true);
     setErrorMsg('');
     setSuccessMsg('');
     const token = sessionStorage.getItem('authToken');
-    if (!token) return;
+    if (!token) { setIsSaving(false); setErrorMsg('Inicia sesión nuevamente para guardar tu perfil.'); return; }
 
     try {
       const adrsStrings = addresses.map(a => JSON.stringify(a));
@@ -118,11 +124,19 @@ export function ClientProfilePage() {
         body: JSON.stringify({
           fullName: personalData.name,
           phone: personalData.phone,
-          addresses: adrsStrings
+          addresses: adrsStrings,
+          ...(avatarChanged ? { avatarUrl } : {}),
         })
       });
 
-      if (!res.ok) throw new Error('Error al guardar los datos');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error al guardar los datos');
+      setAvatarUrl(data.user?.avatarUrl || '');
+      setAvatarChanged(false);
+      try {
+        const cached = sessionStorage.getItem('cachedUser');
+        if (cached) sessionStorage.setItem('cachedUser', JSON.stringify({ ...JSON.parse(cached), fullName: data.user.fullName, phone: data.user.phone, avatarUrl: data.user.avatarUrl }));
+      } catch { /* La caché no debe impedir guardar el perfil. */ }
       
       setSuccessMsg('¡Datos guardados correctamente!');
       setTimeout(() => setSuccessMsg(''), 3000);
@@ -131,6 +145,28 @@ export function ClientProfilePage() {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024 || file.size === 0) {
+      setErrorMsg('Elige una foto JPG, PNG o WebP de hasta 2 MB.');
+      return;
+    }
+    setReadingAvatar(true);
+    setErrorMsg('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAvatarUrl(reader.result);
+        setAvatarChanged(true);
+      } else setErrorMsg('No se pudo leer la foto. Intenta nuevamente.');
+      setReadingAvatar(false);
+    };
+    reader.onerror = () => { setErrorMsg('No se pudo leer la foto. Intenta nuevamente.'); setReadingAvatar(false); };
+    reader.readAsDataURL(file);
   };
 
   const handleAddAddress = () => {
@@ -207,7 +243,7 @@ export function ClientProfilePage() {
           </div>
           {activeTab !== 'delete' && <button
             onClick={handleSave}
-            disabled={isSaving}
+            disabled={isSaving || readingAvatar}
             className="hidden md:flex bg-[#101828] hover:bg-[#202c44] text-white font-bold py-2.5 px-6 rounded-lg transition-colors items-center gap-2"
           >
             {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
@@ -277,6 +313,20 @@ export function ClientProfilePage() {
               <div className="animate-in fade-in duration-300">
                 <h2 className="text-2xl font-bold text-[#101828] mb-6">Datos Personales</h2>
                 <div className="space-y-6 max-w-lg">
+                   <div>
+                     <p className="mb-2 text-sm font-medium text-gray-700">Foto de perfil</p>
+                     <div className="flex items-center gap-4">
+                       <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-2xl font-bold text-gray-500">
+                         {avatarUrl ? <img src={avatarUrl} alt="Tu foto de perfil" className="h-full w-full object-cover" /> : personalData.name.charAt(0).toUpperCase() || <User className="h-8 w-8" />}
+                       </div>
+                       <div className="flex flex-wrap gap-2">
+                         <label htmlFor="client-avatar" className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-[#101828] hover:bg-gray-50"><Camera className="h-4 w-4" /> {avatarUrl ? 'Cambiar foto' : 'Agregar foto'}</label>
+                         <input id="client-avatar" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={isSaving || readingAvatar} onChange={handleAvatarChange} />
+                         {avatarUrl && <button type="button" disabled={isSaving || readingAvatar} onClick={() => { setAvatarUrl(''); setAvatarChanged(true); }} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50">Quitar foto</button>}
+                       </div>
+                     </div>
+                     <p className="mt-2 text-xs text-gray-500">JPG, PNG o WebP, máximo 2 MB. Guarda los cambios para confirmar. La foto no aparece en las oportunidades antes de desbloquear el contacto.</p>
+                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Nombre completo</label>
                     <input 
@@ -309,7 +359,7 @@ export function ClientProfilePage() {
                   <div className="pt-4 md:hidden border-t border-gray-100">
                     <button 
                       onClick={handleSave}
-                      disabled={isSaving}
+                      disabled={isSaving || readingAvatar}
                       className="w-full bg-[#101828] hover:bg-[#202c44] text-white font-bold py-2.5 px-6 rounded-lg transition-colors flex items-center justify-center gap-2"
                     >
                       {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}

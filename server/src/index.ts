@@ -1037,6 +1037,7 @@ app.get('/api/leads/unlocked', authenticateToken, async (req: AuthRequest, res: 
       requestTitle: p.request.title,
       description: p.request.description,
       clientName: p.request.contactName || p.request.client.fullName,
+      clientAvatarUrl: p.request.client.avatarUrl,
       clientPhone: p.request.contactPhone,
       clientEmail: p.request.contactEmail,
       location: p.request.location,
@@ -1578,6 +1579,14 @@ app.put('/api/client/profile', authenticateToken, async (req: AuthRequest, res: 
     if ((fullName !== undefined && !validClientName(fullName)) || (phone !== undefined && !validClientPhone(phone))) {
       res.status(400).json({ error: 'Indica tu nombre completo y un teléfono válido.' }); return;
     }
+    if (avatarUrl !== undefined && avatarUrl !== null && avatarUrl !== '' && (
+      typeof avatarUrl !== 'string' ||
+      Buffer.byteLength(avatarUrl, 'utf8') > Math.ceil(2 * 1024 * 1024 * 4 / 3) + 64 ||
+      !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(avatarUrl) ||
+      Buffer.from(avatarUrl.split(',')[1], 'base64').length > 2 * 1024 * 1024
+    )) {
+      res.status(400).json({ error: 'La foto debe ser JPG, PNG o WebP y pesar hasta 2 MB.' }); return;
+    }
 
     // Actualizar datos básicos del User
     const updatedUser = await prisma.user.update({
@@ -1585,7 +1594,7 @@ app.put('/api/client/profile', authenticateToken, async (req: AuthRequest, res: 
       data: {
         ...(fullName !== undefined && { fullName }),
         ...(phone !== undefined && { phone }),
-        ...(avatarUrl !== undefined && { avatarUrl }),
+        ...(avatarUrl !== undefined && { avatarUrl: avatarUrl || null }),
       },
     });
 

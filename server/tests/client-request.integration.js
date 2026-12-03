@@ -69,6 +69,13 @@ test('a client request appears in client history and matching professional inbox
       urgency: 'medium', contactName: 'Contacto privado', contactPhone: '+593 999 999 999',
       contactEmail: `${clientId}@example.test`, estimatedBudget: 50,
     };
+    const clientAvatar = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==';
+    assert.equal((await request('/api/client/profile', 'PUT', professionalToken, { avatarUrl: clientAvatar })).status, 403);
+    assert.equal((await request('/api/client/profile', 'PUT', clientToken, { avatarUrl: 'data:image/svg+xml;base64,PHN2Zy8+' })).status, 400);
+    const savedProfile = await request('/api/client/profile', 'PUT', clientToken, { avatarUrl: clientAvatar });
+    assert.equal(savedProfile.status, 200, savedProfile.body);
+    assert.equal(JSON.parse(savedProfile.body).user.avatarUrl, clientAvatar);
+    assert.equal(JSON.parse((await request('/api/client/profile', 'GET', clientToken)).body).user.avatarUrl, clientAvatar);
 
     const created = await request('/api/requests', 'POST', clientToken, { ...payload, captchaToken: undefined });
     assert.equal(created.status, 201, created.body);
@@ -84,6 +91,15 @@ test('a client request appears in client history and matching professional inbox
     const cityResponse = await request('/api/requests', 'POST', clientToken, { ...payload, city: 'Quito', title: 'Solicitud con ciudad reconocida' });
     assert.equal(cityResponse.status, 201, cityResponse.body);
     const cityRequestId = JSON.parse(cityResponse.body).id;
+    const correctedBudget = await request(`/api/requests/${cityRequestId}`, 'PATCH', clientToken, { estimatedBudget: 73.45 });
+    assert.equal(correctedBudget.status, 200, correctedBudget.body);
+    assert.equal(JSON.parse(correctedBudget.body).estimatedBudget, 73.45);
+    const correctedHistory = JSON.parse((await request('/api/requests/client', 'GET', clientToken)).body);
+    assert.equal(correctedHistory.find(item => item.id === cityRequestId).estimatedBudget, 73.45);
+    const correctedPublic = JSON.parse((await request('/api/requests/public', 'GET', clientToken)).body);
+    assert.equal(correctedPublic.find(item => item.id === cityRequestId).estimatedBudget, 73.45);
+    const correctedProfessional = JSON.parse((await request('/api/requests/available', 'GET', professionalToken)).body);
+    assert.equal(correctedProfessional.find(item => item.id === cityRequestId).estimatedBudget, 73.45);
     assert.equal((await request(`/api/requests/${cityRequestId}/attend`, 'POST', clientToken)).status, 409, 'No se puede marcar atendida sin contacto pagado');
     assert.equal((await request(`/api/requests/${cityRequestId}/attend`, 'POST', professionalToken)).status, 403);
     await prisma.professionalProfile.update({ where: { userId: otherProfessionalId }, data: { serviceZones: ['Guayaquil'] } });
@@ -124,6 +140,7 @@ test('a client request appears in client history and matching professional inbox
     assert.ok(visibleRequest);
     assert.equal(visibleRequest.estimatedBudget, 50);
     assert.equal(visibleRequest.contactName, undefined);
+    assert.equal(visibleRequest.clientAvatarUrl, undefined);
     assert.equal(visibleRequest.contactPhone, undefined);
     assert.equal(visibleRequest.contactEmail, undefined);
     assert.equal(visibleRequest.location, undefined);
@@ -182,6 +199,11 @@ test('a client request appears in client history and matching professional inbox
     assert.equal(contact.clientName, payload.contactName);
     assert.equal(contact.description, payload.description);
     assert.equal(contact.clientPhone, payload.contactPhone);
+    assert.equal(contact.clientAvatarUrl, clientAvatar);
+    assert.equal(contact.estimatedBudget, payload.estimatedBudget);
+    const removedAvatar = await request('/api/client/profile', 'PUT', clientToken, { avatarUrl: '' });
+    assert.equal(removedAvatar.status, 200, removedAvatar.body);
+    assert.equal(JSON.parse(removedAvatar.body).user.avatarUrl, null);
 
     const invalid = await request('/api/requests', 'POST', clientToken, { ...payload, estimatedBudget: 0 });
     assert.equal(invalid.status, 400);

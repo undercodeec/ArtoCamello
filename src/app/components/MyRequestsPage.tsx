@@ -226,6 +226,7 @@ export function MyRequestsPage() {
                     </div>
 
                     <p className="text-gray-600 text-sm mb-6">{request.description}</p>
+                    <p className="mb-4 text-sm text-gray-700">Presupuesto estimado publicado: <strong className="text-[#101828]">{Number(request.estimatedBudget) > 0 ? `$${Number(request.estimatedBudget).toFixed(2)} USD` : 'No indicado'}</strong></p>
                     {request.visibility === 'marketplace' && request.canEdit === true && (
                       <div className="mb-4">
                         {editingId !== request.id ? <button type="button" onClick={() => { setEditingId(request.id); setEditValues(request); setActionError(''); }} className="text-sm font-semibold text-blue-700 underline">Editar publicación</button> :

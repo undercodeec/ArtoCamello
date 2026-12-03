@@ -115,8 +115,8 @@ function InboxCard({ job, isLoading, error, onPay, onCard, transferAvailable, tr
         {/* Budget & cost */}
         <div className="flex gap-3">
           <div className="flex-1 bg-gray-50 rounded-xl p-3">
-            <p className="text-xs text-gray-400 mb-0.5">Presupuesto estimado</p>
-            <p className="font-bold text-[#101828]">${job.estimatedBudget.toLocaleString('es-EC', { minimumFractionDigits: 0 })} USD</p>
+            <p className="text-xs text-gray-400 mb-0.5">Presupuesto estimado del cliente</p>
+            <p className="font-bold text-[#101828]">${job.estimatedBudget.toFixed(2)} USD</p>
           </div>
           <div className="flex-1 bg-[#FFCA0C]/10 rounded-xl p-3">
             <p className="text-xs text-[#8B6B00] mb-0.5">Costo por contacto</p>
@@ -222,8 +222,8 @@ function UnlockedCard({ contact, index, total, quote, onSubmitQuote }: { contact
       {/* Avatar + meta */}
       <div className="flex-1 space-y-4">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FFCA0C] to-[#f5a900] flex items-center justify-center text-[#101828] font-bold text-lg shrink-0">
-            {contact.clientName.charAt(0).toUpperCase()}
+           <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FFCA0C] to-[#f5a900] flex items-center justify-center overflow-hidden text-[#101828] font-bold text-lg shrink-0">
+             {contact.clientAvatarUrl ? <img src={contact.clientAvatarUrl} alt={`Foto de ${contact.clientName}`} className="h-full w-full object-cover" /> : contact.clientName.charAt(0).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">

@@ -70,6 +70,7 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
   const field = (name: keyof RequestFormValues, label: string, type = 'text', required = true) => (
     <div><label htmlFor={`publish-${name}`} className="mb-1 block text-sm font-semibold text-[#101828]">{label}{required && <span aria-hidden="true"> *</span>}</label>
       <input id={`publish-${name}`} type={type} value={values[name]} onChange={e => set(name, e.target.value)} required={required}
+        {...(name === 'estimatedBudget' ? { min: '0.01', max: '1000000', step: '0.01', inputMode: 'decimal' as const } : {})}
         className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FFCA0C]" /></div>
   );
 
@@ -91,7 +92,7 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
           <select id="publish-urgency" value={values.urgency} onChange={e => set('urgency', e.target.value)} required className="w-full rounded-lg border border-gray-300 px-4 py-3">
             <option value="low">Flexible</option><option value="medium">Próximos días</option><option value="high">Lo antes posible</option>
           </select></div>{field('preferredDate', 'Fecha preferida (opcional)', 'date', false)}</div>
-        <div>{field('estimatedBudget', 'Presupuesto estimado (USD)', 'number')}<p className="mt-1 text-xs text-gray-500">Debe ser mayor a cero.</p></div>
+        <div>{field('estimatedBudget', 'Presupuesto estimado del trabajo (USD)', 'number')}<p className="mt-1 text-xs text-gray-500">Este monto es el presupuesto que verán los profesionales; el costo por desbloquear tu contacto es un importe distinto que paga el profesional.</p></div>
         <h2 className="border-t pt-5 text-xl font-bold">Tus datos de contacto</h2>
         <div className="grid gap-5 sm:grid-cols-2">{field('contactName', 'Nombre')}{field('contactEmail', 'Correo', 'email')}</div>
         {field('contactPhone', 'Teléfono', 'tel')}
