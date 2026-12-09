@@ -17,6 +17,7 @@ import { trackMetaEvent } from '@/shared/lib/metaPixel';
 import { matchesLocation } from '@/app/constants/locationSearch';
 import { SERVICE_OPTIONS, matchesServiceCategory } from '@/app/constants/serviceSearch';
 import { matchesBudgetRange, matchesRecentDays } from '@/app/constants/extraSearchFilters';
+import { ClientAvatar } from '../ClientAvatar';
 
 type Tab = 'inbox' | 'unlocked';
 
@@ -83,6 +84,7 @@ function InboxCard({ job, isLoading, error, onPay, onCard, transferAvailable, tr
         </div>
 
         {/* Job title & description */}
+        <div className="mb-3 flex items-center gap-3"><ClientAvatar src={job.clientAvatarUrl} /><span className="text-sm font-semibold text-gray-700">Cliente</span></div>
         <h3 className="text-lg font-bold text-[#101828] mb-1">{job.title}</h3>
         <p className="text-gray-600 text-sm leading-relaxed mb-3">{job.visibility === 'direct' ? 'Solicitud dirigida a ti.' : 'Solicitud abierta a profesionales de esta categoría.'} Desbloquea el contacto para ver los detalles privados.</p>
 

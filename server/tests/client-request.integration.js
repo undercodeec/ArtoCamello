@@ -98,6 +98,7 @@ test('a client request appears in client history and matching professional inbox
     assert.equal(correctedHistory.find(item => item.id === cityRequestId).estimatedBudget, 73.45);
     const correctedPublic = JSON.parse((await request('/api/requests/public', 'GET', clientToken)).body);
     assert.equal(correctedPublic.find(item => item.id === cityRequestId).estimatedBudget, 73.45);
+    assert.equal(correctedPublic.find(item => item.id === cityRequestId).clientAvatarUrl, clientAvatar);
     const correctedProfessional = JSON.parse((await request('/api/requests/available', 'GET', professionalToken)).body);
     assert.equal(correctedProfessional.find(item => item.id === cityRequestId).estimatedBudget, 73.45);
     assert.equal((await request(`/api/requests/${cityRequestId}/attend`, 'POST', clientToken)).status, 409, 'No se puede marcar atendida sin contacto pagado');
@@ -140,7 +141,7 @@ test('a client request appears in client history and matching professional inbox
     assert.ok(visibleRequest);
     assert.equal(visibleRequest.estimatedBudget, 50);
     assert.equal(visibleRequest.contactName, undefined);
-    assert.equal(visibleRequest.clientAvatarUrl, undefined);
+    assert.equal(visibleRequest.clientAvatarUrl, clientAvatar);
     assert.equal(visibleRequest.contactPhone, undefined);
     assert.equal(visibleRequest.contactEmail, undefined);
     assert.equal(visibleRequest.location, undefined);
@@ -204,6 +205,7 @@ test('a client request appears in client history and matching professional inbox
     const removedAvatar = await request('/api/client/profile', 'PUT', clientToken, { avatarUrl: '' });
     assert.equal(removedAvatar.status, 200, removedAvatar.body);
     assert.equal(JSON.parse(removedAvatar.body).user.avatarUrl, null);
+    assert.equal(JSON.parse((await request('/api/requests/public', 'GET', clientToken)).body).find(item => item.id === saved.id).clientAvatarUrl, null);
 
     const invalid = await request('/api/requests', 'POST', clientToken, { ...payload, estimatedBudget: 0 });
     assert.equal(invalid.status, 400);

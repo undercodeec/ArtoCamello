@@ -61,6 +61,7 @@ test('public request discovery exposes only anonymized open marketplace requests
       status: 'contact_limit_open',
       estimatedBudget: 80,
       createdAt: publicRequest.createdAt.toJSON(),
+      clientAvatarUrl: null,
     });
     assert.equal(listed.body.find(item => item.id === cityRequest.id).city, 'Quevedo');
     assert.equal(listed.body.find(item => item.id === addressRequest.id).city, null);

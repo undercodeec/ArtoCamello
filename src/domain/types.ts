@@ -111,11 +111,11 @@ export interface ServiceRequest {
 
 export type ProfessionalRequestPreview = Pick<ServiceRequest,
   'id' | 'categorySlug' | 'title' | 'urgency' | 'estimatedBudget' | 'purchaseCount' | 'createdAt' | 'status' | 'maxProfessionalsPerLead'
-> & { costUSD: number; city: string | null; visibility: 'direct' | 'marketplace' };
+> & { costUSD: number; city: string | null; visibility: 'direct' | 'marketplace'; clientAvatarUrl: string | null };
 
 export type PublicServiceRequestPreview = Pick<ServiceRequest,
   'id' | 'categorySlug' | 'title' | 'urgency' | 'estimatedBudget' | 'createdAt' | 'status'
-> & { city: string | null };
+> & { city: string | null; clientAvatarUrl: string | null };
 
 export interface LeadPurchase {
   id: string;

@@ -8,6 +8,7 @@ import { getCurrentAuth } from '@/services/authService';
 import { getCategoryBySlug, getAllCategories } from '@/services/categoryService';
 import { createCardIntent, getPaymentMethods } from '@/services/transferService';
 import { trackMetaEvent } from '@/shared/lib/metaPixel';
+import { ClientAvatar } from '../ClientAvatar';
 
 export function ExploreJobs() {
   const [filterCategory, setFilterCategory] = useState('');
@@ -122,7 +123,7 @@ export function ExploreJobs() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-[#101828]">Mercado de Trabajos</h1>
-          <p className="text-gray-500 mt-1">Aquí aparecen solicitudes abiertas que coinciden con tus categorías y zona de servicio. La identidad y el perfil de cada cliente permanecen privados hasta que se confirme el pago; los contactos adquiridos están en Mis contactos.</p>
+          <p className="text-gray-500 mt-1">Aquí aparecen solicitudes abiertas que coinciden con tus categorías y zona de servicio. La foto de perfil puede mostrarse; los datos de contacto permanecen privados hasta que se confirme el pago. Los contactos adquiridos están en Mis contactos.</p>
           <p className="text-gray-500 mt-1">Pagas por acceder al contacto, no por un trabajo o una respuesta garantizados. Confirma que puedes atender la zona antes de pagar.</p>
         </div>
         {/* Info modelo de negocio */}
@@ -190,8 +191,8 @@ export function ExploreJobs() {
                     </span>
                   </div>
 
+                  <div className="mb-3 flex items-center gap-3"><ClientAvatar src={job.clientAvatarUrl} /><span className="text-sm font-semibold text-gray-700">Cliente</span></div>
                   <h3 className="text-xl font-bold text-[#101828] mb-2">{job.title}</h3>
-                  <p className="text-sm font-semibold text-gray-700 mb-2">Cliente · identidad protegida</p>
                   <p className="text-gray-600 text-sm mb-4">{job.visibility === 'direct' ? 'Solicitud dirigida exclusivamente a ti.' : 'Solicitud abierta a varios profesionales elegibles.'} Los datos completos se habilitan tras el pago.</p>
 
                   <div className="space-y-2 text-sm text-gray-600">
