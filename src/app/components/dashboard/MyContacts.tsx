@@ -84,7 +84,7 @@ function InboxCard({ job, isLoading, error, onPay, onCard, transferAvailable, tr
         </div>
 
         {/* Job title & description */}
-        <div className="mb-3 flex items-center gap-3"><ClientAvatar src={job.clientAvatarUrl} /><span className="text-sm font-semibold text-gray-700">Cliente</span></div>
+        <div className="mb-3 flex items-center gap-3"><ClientAvatar src={job.clientAvatarUrl} /><span className="text-sm font-semibold text-gray-700">{job.clientName?.trim() || 'Cliente'}</span></div>
         <h3 className="text-lg font-bold text-[#101828] mb-1">{job.title}</h3>
         <p className="text-gray-600 text-sm leading-relaxed mb-3">{job.visibility === 'direct' ? 'Solicitud dirigida a ti.' : 'Solicitud abierta a profesionales de esta categoría.'} Desbloquea el contacto para ver los detalles privados.</p>
 
@@ -224,9 +224,7 @@ function UnlockedCard({ contact, index, total, quote, onSubmitQuote }: { contact
       {/* Avatar + meta */}
       <div className="flex-1 space-y-4">
         <div className="flex items-start gap-4">
-           <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FFCA0C] to-[#f5a900] flex items-center justify-center overflow-hidden text-[#101828] font-bold text-lg shrink-0">
-             {contact.clientAvatarUrl ? <img src={contact.clientAvatarUrl} alt={`Foto de ${contact.clientName}`} className="h-full w-full object-cover" /> : contact.clientName.charAt(0).toUpperCase()}
-          </div>
+          <ClientAvatar src={contact.clientAvatarUrl} className="h-12 w-12" />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-lg font-bold text-[#101828]">{contact.clientName}</h3>

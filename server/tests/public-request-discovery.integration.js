@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const http = require('node:http');
 const { app, prisma } = require('../dist/index.js');
 
-test('public request discovery exposes only anonymized open marketplace requests', async () => {
+test('public request discovery exposes client names but protects contact details', async () => {
   const suffix = crypto.randomUUID().replaceAll('-', '');
   const tenantId = `public-requests-${suffix}`;
   const hostname = `${tenantId}.example.test`;
@@ -62,6 +62,7 @@ test('public request discovery exposes only anonymized open marketplace requests
       estimatedBudget: 80,
       createdAt: publicRequest.createdAt.toJSON(),
       clientAvatarUrl: null,
+      clientName: 'Cliente privado',
     });
     assert.equal(listed.body.find(item => item.id === cityRequest.id).city, 'Quevedo');
     assert.equal(listed.body.find(item => item.id === addressRequest.id).city, null);

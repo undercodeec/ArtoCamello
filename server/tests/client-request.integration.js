@@ -142,6 +142,7 @@ test('a client request appears in client history and matching professional inbox
     assert.equal(visibleRequest.estimatedBudget, 50);
     assert.equal(visibleRequest.contactName, undefined);
     assert.equal(visibleRequest.clientAvatarUrl, clientAvatar);
+    assert.equal(visibleRequest.clientName, 'Cliente de prueba');
     assert.equal(visibleRequest.contactPhone, undefined);
     assert.equal(visibleRequest.contactEmail, undefined);
     assert.equal(visibleRequest.location, undefined);

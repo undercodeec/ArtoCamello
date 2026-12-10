@@ -710,7 +710,7 @@ app.get('/api/requests/public', async (req: Request, res: Response): Promise<voi
         status: true,
         estimatedBudget: true,
         createdAt: true,
-        client: { select: { avatarUrl: true } },
+        client: { select: { avatarUrl: true, fullName: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -718,6 +718,7 @@ app.get('/api/requests/public', async (req: Request, res: Response): Promise<voi
     res.status(200).json(requests.map(({ client, ...request }) => ({
       ...request,
       clientAvatarUrl: client.avatarUrl,
+      clientName: client.fullName,
       city: publicCity(request.city),
       title: `Servicio de ${request.categorySlug}`,
     })));
@@ -778,7 +779,7 @@ app.get('/api/requests/available', authenticateToken, async (req: AuthRequest, r
         },
       },
       orderBy: { createdAt: 'desc' },
-      include: { client: { select: { avatarUrl: true } } },
+      include: { client: { select: { avatarUrl: true, fullName: true } } },
     });
 
     const categories = requestingUser.professionalProfile.categories;
@@ -788,7 +789,7 @@ app.get('/api/requests/available', authenticateToken, async (req: AuthRequest, r
     // Añadir costUSD calculado para que el frontend lo muestre sin lógica de negocio
     const enriched = filtered.map(r => ({ ...toProfessionalPreview(r,
       leadAmount(r.estimatedBudget, settingsOf(tenant.settings)).toNumber(),
-      purchaseLimitForRequest(r, settingsOf(tenant.settings))), clientAvatarUrl: r.client.avatarUrl }));
+      purchaseLimitForRequest(r, settingsOf(tenant.settings))), clientAvatarUrl: r.client.avatarUrl, clientName: r.client.fullName }));
 
     res.status(200).json(enriched);
   } catch (error) {

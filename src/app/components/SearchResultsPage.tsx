@@ -270,7 +270,7 @@ export function SearchResultsPage() {
             <BriefcaseBusiness className="mt-1 h-8 w-8 shrink-0 text-[#404145]" />
             <div>
               <h2 id="client-requests-title" className="mb-1 text-xl font-bold text-[#404145]">Clientes que buscan un profesional</h2>
-              <p className="text-sm text-gray-600">Consulta oportunidades por categoría y ciudad. La foto de perfil puede mostrarse; los datos de contacto se protegen hasta el desbloqueo.</p>
+              <p className="text-sm text-gray-600">Consulta oportunidades por categoría y ciudad. Se muestran el nombre y la foto de perfil; los datos de contacto se protegen hasta el desbloqueo.</p>
             </div>
           </div>
 
@@ -288,7 +288,7 @@ export function SearchResultsPage() {
                     <span className="rounded-full bg-[#101828] px-2.5 py-1 text-xs font-bold text-white">{serviceLabel(request.categorySlug)}</span>
                     <span className="flex shrink-0 items-center gap-1 text-xs text-gray-500"><Clock className="h-3.5 w-3.5" />{new Date(request.createdAt).toLocaleDateString('es-EC')}</span>
                   </div>
-                  <div className="mb-3 flex items-center gap-3"><ClientAvatar src={request.clientAvatarUrl} /><span className="text-sm font-semibold text-gray-700">Cliente</span></div>
+                  <div className="mb-3 flex items-center gap-3"><ClientAvatar src={request.clientAvatarUrl} /><span className="text-sm font-semibold text-gray-700">{request.clientName?.trim() || 'Cliente'}</span></div>
                   <h3 className="mb-2 text-lg font-bold text-[#101828]">{request.title}</h3>
                   {request.status === RequestStatus.ATTENDED && <p className="mb-3 text-sm font-bold text-green-700">Atendida · confirmada por el cliente</p>}
                   <div className="mb-5 space-y-2 text-sm text-gray-600">
