@@ -114,7 +114,7 @@ export type ProfessionalRequestPreview = Pick<ServiceRequest,
 > & { costUSD: number; city: string | null; visibility: 'direct' | 'marketplace'; clientAvatarUrl: string | null; clientName: string };
 
 export type PublicServiceRequestPreview = Pick<ServiceRequest,
-  'id' | 'categorySlug' | 'title' | 'urgency' | 'estimatedBudget' | 'createdAt' | 'status'
+  'id' | 'categorySlug' | 'title' | 'description' | 'urgency' | 'estimatedBudget' | 'createdAt' | 'status'
 > & { city: string | null; clientAvatarUrl: string | null; clientName: string };
 
 export interface LeadPurchase {

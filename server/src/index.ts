@@ -705,6 +705,7 @@ app.get('/api/requests/public', async (req: Request, res: Response): Promise<voi
       select: {
         id: true,
         categorySlug: true,
+        description: true,
         city: true,
         urgency: true,
         status: true,

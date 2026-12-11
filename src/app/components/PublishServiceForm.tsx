@@ -78,7 +78,7 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
       <h2 id="publish-heading" className="text-2xl font-bold text-[#101828]">Publica el servicio que necesitas</h2>
       <p className="mt-2 text-sm text-gray-600">Los campos marcados con * son obligatorios para publicar la solicitud.</p>
        <p className="mt-2 text-gray-600">Publicar es gratis. Los profesionales elegibles de la categoría verán una vista previa sin tu dirección ni datos de contacto. Podrán contactarte tras pagar por desbloquearlos; las conversaciones pueden ocurrir fuera de la plataforma. No se garantiza una cantidad de propuestas ni un plazo de respuesta.</p>
-      <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Borrador guardado en esta sesión. Solo será visible para profesionales cuando pulses Publicar solicitud.</p>
+      <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Borrador guardado en esta sesión. La publicación será visible públicamente cuando pulses Publicar solicitud.</p>
       <form onSubmit={submit} className="mt-7 space-y-5">
         <div><label htmlFor="publish-categorySlug" className="mb-1 block text-sm font-semibold">Categoría <span aria-hidden="true">*</span></label>
           <select id="publish-categorySlug" value={values.categorySlug} onChange={e => set('categorySlug', e.target.value)} required className="w-full rounded-lg border border-gray-300 px-4 py-3">
@@ -86,7 +86,7 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
           </select></div>
         {field('title', 'Título de la necesidad')}
         <div><label htmlFor="publish-description" className="mb-1 block text-sm font-semibold">Descripción <span aria-hidden="true">*</span></label>
-          <textarea id="publish-description" value={values.description} onChange={e => set('description', e.target.value)} required rows={4} className="w-full rounded-lg border border-gray-300 px-4 py-3" /></div>
+          <textarea id="publish-description" aria-describedby="publish-description-hint" value={values.description} onChange={e => set('description', e.target.value)} required rows={4} className="w-full rounded-lg border border-gray-300 px-4 py-3" /><p id="publish-description-hint" className="mt-1 text-xs text-gray-500">Esta descripción será pública. No incluyas teléfonos, correos ni direcciones exactas.</p></div>
         <div className="grid gap-5 sm:grid-cols-2"><div>{field('city', 'Ciudad')}<p className="mt-1 text-xs text-gray-500">Escribe solo la ciudad (por ejemplo, Quito); la dirección se mantiene privada.</p></div>{field('location', 'Dirección privada')}</div>
         <div className="grid gap-5 sm:grid-cols-2"><div><label htmlFor="publish-urgency" className="mb-1 block text-sm font-semibold">Urgencia <span aria-hidden="true">*</span></label>
           <select id="publish-urgency" value={values.urgency} onChange={e => set('urgency', e.target.value)} required className="w-full rounded-lg border border-gray-300 px-4 py-3">

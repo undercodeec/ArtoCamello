@@ -33,7 +33,7 @@ test('public request discovery exposes client names but protects contact details
     await prisma.professionalProfile.create({ data: { tenantId, userId: professionalId, bio: 'Perfil de prueba', categories: ['fontaneria'], serviceZones: ['Quito'] } });
     const publicRequest = await prisma.serviceRequest.create({ data: {
       tenantId, clientId, visibility: 'marketplace', categorySlug: 'fontaneria', title: 'Reparar fuga en mi casa',
-      description: 'Mi domicilio y el detalle privado', city: 'Quito', location: 'Calle privada 123', urgency: 'high',
+      description: 'Necesito reparar una fuga de agua', city: 'Quito', location: 'Calle privada 123', urgency: 'high',
       contactName: 'Cliente privado', contactPhone: '+593999999999', contactEmail: `${clientId}@example.test`, estimatedBudget: 80, status: 'contact_limit_open',
     } });
     await prisma.serviceRequest.createMany({ data: [
@@ -55,6 +55,7 @@ test('public request discovery exposes client names but protects contact details
     assert.deepEqual(listed.body.find(item => item.id === publicRequest.id), {
       id: publicRequest.id,
       categorySlug: 'fontaneria',
+      description: 'Necesito reparar una fuga de agua',
       title: 'Servicio de fontaneria',
       city: 'Quito',
       urgency: 'high',
@@ -67,7 +68,7 @@ test('public request discovery exposes client names but protects contact details
     assert.equal(listed.body.find(item => item.id === cityRequest.id).city, 'Quevedo');
     assert.equal(listed.body.find(item => item.id === addressRequest.id).city, null);
     for (const item of listed.body) {
-      for (const value of ['Descripción privada', 'Dirección privada', 'calle privada', '0999999999', `${clientId}@example.test`]) {
+      for (const value of ['Dirección privada', 'calle privada', '0999999999', `${clientId}@example.test`]) {
         assert.equal(JSON.stringify(item).includes(value), false, value);
       }
     }

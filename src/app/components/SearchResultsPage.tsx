@@ -290,6 +290,7 @@ export function SearchResultsPage() {
                   </div>
                   <div className="mb-3 flex items-center gap-3"><ClientAvatar src={request.clientAvatarUrl} /><span className="text-sm font-semibold text-gray-700">{request.clientName?.trim() || 'Cliente'}</span></div>
                   <h3 className="mb-2 text-lg font-bold text-[#101828]">{request.title}</h3>
+                  {request.description?.trim() && <p className="mb-3 whitespace-pre-wrap break-words text-sm text-gray-700"><span className="font-semibold">Descripción del servicio: </span>{request.description}</p>}
                   {request.status === RequestStatus.ATTENDED && <p className="mb-3 text-sm font-bold text-green-700">Atendida · confirmada por el cliente</p>}
                   <div className="mb-5 space-y-2 text-sm text-gray-600">
                     <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-gray-400" />{request.city || 'Ciudad no indicada'}</p>
