@@ -89,6 +89,7 @@ export interface ServiceRequest {
   categorySlug: string;
   title: string;
   description: string;
+  descriptionPublic?: boolean;
   location: string;
   city?: string;
   visibility?: 'direct' | 'marketplace' | 'legacy_unclassified';
@@ -114,8 +115,8 @@ export type ProfessionalRequestPreview = Pick<ServiceRequest,
 > & { costUSD: number; city: string | null; visibility: 'direct' | 'marketplace'; clientAvatarUrl: string | null; clientName: string };
 
 export type PublicServiceRequestPreview = Pick<ServiceRequest,
-  'id' | 'categorySlug' | 'title' | 'description' | 'urgency' | 'estimatedBudget' | 'createdAt' | 'status'
-> & { city: string | null; clientAvatarUrl: string | null; clientName: string };
+  'id' | 'categorySlug' | 'title' | 'urgency' | 'estimatedBudget' | 'createdAt' | 'status'
+> & { description: string | null; city: string | null; clientAvatarUrl: string | null; clientName: string };
 
 export interface LeadPurchase {
   id: string;

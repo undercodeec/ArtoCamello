@@ -1,4 +1,5 @@
 import express, { Request, Response, NextFunction } from 'express';
+import { containsContactDetails, publicDescription } from './publicDescription';
 import cors from 'cors';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -612,6 +613,7 @@ app.post('/api/requests', authenticateToken, async (req: AuthRequest, res: Respo
       || (body.visibility === 'direct' ? typeof body.targetProfessionalUserId !== 'string' : body.targetProfessionalUserId != null)) {
       res.status(400).json({ error: 'Datos de solicitud inválidos' }); return;
     }
+    if (body.descriptionPublic === true && (body.visibility !== 'marketplace' || containsContactDetails(body.description))) { res.status(400).json({ error: 'Detectamos posibles datos de contacto o dirección en la descripción. Elimínalos antes de publicarla.' }); return; }
     const owner = await prisma.user.findUnique({ where: { id: req.user!.userId }, select: { emailVerified: true } });
     if (!owner?.emailVerified) { res.status(403).json({ error: 'Verifica tu correo antes de publicar' }); return; }
     const retryKey = req.header('idempotency-key');
@@ -620,7 +622,7 @@ app.post('/api/requests', authenticateToken, async (req: AuthRequest, res: Respo
         categorySlug: body.categorySlug.trim(), title: body.title.trim(), description: body.description.trim(), city: body.city.trim(), location: body.location.trim(),
         urgency: body.urgency, preferredDate: body.preferredDate ? new Date(body.preferredDate) : null,
         contactPhone: body.contactPhone.trim(), contactEmail: body.contactEmail.trim(), contactName: body.contactName?.trim() || null,
-        estimatedBudget: Number(body.estimatedBudget) };
+        estimatedBudget: Number(body.estimatedBudget), ...(body.descriptionPublic === true ? { descriptionPublic: true } : {}) };
       const retryHash = crypto.createHash('sha256').update(JSON.stringify(retryFields)).digest('hex');
       const previous = await prisma.serviceRequest.findFirst({ where: { tenantId: req.user!.tenantId, clientId: req.user!.userId, idempotencyKey: retryKey } });
       if (previous) {
@@ -646,7 +648,7 @@ app.post('/api/requests', authenticateToken, async (req: AuthRequest, res: Respo
       categorySlug: body.categorySlug.trim(), title: body.title.trim(), description: body.description.trim(), city: body.city.trim(), location: body.location.trim(),
       urgency: body.urgency, preferredDate: body.preferredDate ? new Date(body.preferredDate) : null,
       contactPhone: body.contactPhone.trim(), contactEmail: body.contactEmail.trim(), contactName: body.contactName?.trim() || null,
-      estimatedBudget: Number(body.estimatedBudget) };
+      estimatedBudget: Number(body.estimatedBudget), ...(body.descriptionPublic === true ? { descriptionPublic: true } : {}) };
     const hash = crypto.createHash('sha256').update(JSON.stringify(fields)).digest('hex');
     const result = await prisma.$transaction(async tx => {
       if (key) {
@@ -706,6 +708,7 @@ app.get('/api/requests/public', async (req: Request, res: Response): Promise<voi
         id: true,
         categorySlug: true,
         description: true,
+        descriptionPublic: true,
         city: true,
         urgency: true,
         status: true,
@@ -716,8 +719,9 @@ app.get('/api/requests/public', async (req: Request, res: Response): Promise<voi
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
-    res.status(200).json(requests.map(({ client, ...request }) => ({
+    res.status(200).json(requests.map(({ client, description, descriptionPublic: approved, ...request }) => ({
       ...request,
+      description: publicDescription(description, approved),
       clientAvatarUrl: client.avatarUrl,
       clientName: client.fullName,
       city: publicCity(request.city),
@@ -727,6 +731,18 @@ app.get('/api/requests/public', async (req: Request, res: Response): Promise<voi
     console.error('Error getting public requests:', error);
     res.status(500).json({ error: 'Error al obtener solicitudes públicas' });
   }
+});
+
+app.patch('/api/requests/:id/description-visibility', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (req.user!.role !== 'client' || typeof req.body?.descriptionPublic !== 'boolean') { res.status(400).json({ error: 'Datos inválidos' }); return; }
+    const current = await prisma.serviceRequest.findFirst({ where: { id: req.params.id, tenantId: req.user!.tenantId, clientId: req.user!.userId, visibility: 'marketplace' } });
+    if (!current) { res.status(404).json({ error: 'Solicitud no encontrada' }); return; }
+    if (req.body.descriptionPublic && containsContactDetails(current.description)) { res.status(400).json({ error: 'Detectamos posibles datos de contacto o dirección. Edita la descripción antes de hacerla pública.' }); return; }
+    const result = await prisma.serviceRequest.updateMany({ where: { id: current.id, tenantId: current.tenantId, clientId: current.clientId, description: current.description }, data: { descriptionPublic: req.body.descriptionPublic } });
+    if (!result.count) { res.status(409).json({ error: 'La descripción cambió. Revísala nuevamente.' }); return; }
+    res.json({ descriptionPublic: req.body.descriptionPublic });
+  } catch (error) { console.error('Error updating description visibility:', error); res.status(500).json({ error: 'No se pudo cambiar la visibilidad.' }); }
 });
 
 app.patch('/api/requests/:id', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -739,6 +755,7 @@ app.patch('/api/requests/:id', authenticateToken, async (req: AuthRequest, res: 
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`${req.user!.tenantId}:${req.params.id}`}))`;
       const current = await tx.serviceRequest.findFirst({ where: { id: req.params.id, tenantId: req.user!.tenantId, clientId: req.user!.userId } });
       if (!current) return { status: 404, error: 'Solicitud no encontrada' };
+      if (current.descriptionPublic && typeof input.description === 'string' && containsContactDetails(input.description)) return { status: 400, error: 'Detectamos posibles datos de contacto o dirección en la descripción. Elimínalos antes de publicarla.' };
       if (current.visibility !== 'marketplace' || !isOpenRequest(current.status) || current.purchaseCount !== 0) return { status: 409, error: 'Solicitud no editable' };
       const purchases = await tx.leadPurchase.findMany({ where: { requestId: current.id }, select: { id: true } });
       for (const purchase of purchases) {

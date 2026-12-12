@@ -26,6 +26,7 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [descriptionConsent, setDescriptionConsent] = useState(false);
   const inFlight = useRef(false);
   const categories = getAllCategories();
 
@@ -41,6 +42,7 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
     if (inFlight.current) return;
     const problem = validateRequestForm(values);
     if (problem) { setError(problem); return; }
+    if (!descriptionConsent) { setError('Confirma que revisaste la descripción pública.'); return; }
     if (!auth.isAuthenticated || auth.role !== 'client') { setError('Inicia sesión como cliente para publicar una solicitud.'); return; }
     inFlight.current = true;
     setSubmitting(true);
@@ -52,11 +54,12 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
       sessionStorage.setItem(KEY_KEY, idempotencyKey);
     }
     try {
-      await createServiceRequest(toRequestPayload(values), idempotencyKey);
+      await createServiceRequest({ ...toRequestPayload(values), descriptionPublic: true }, idempotencyKey);
       sessionStorage.removeItem(DRAFT_KEY);
       sessionStorage.removeItem(KEY_KEY);
       const user = getCurrentUser();
       setValues({ ...initial, contactName: user?.fullName || '', contactEmail: user?.email || '', contactPhone: user?.phone || '' });
+      setDescriptionConsent(false);
       await onPublished();
       setSuccess('Solicitud publicada. Ya aparece en tu historial de abajo.');
     } catch (cause) {
@@ -86,7 +89,7 @@ export function PublishServiceForm({ onPublished }: { onPublished: () => void | 
           </select></div>
         {field('title', 'Título de la necesidad')}
         <div><label htmlFor="publish-description" className="mb-1 block text-sm font-semibold">Descripción <span aria-hidden="true">*</span></label>
-          <textarea id="publish-description" aria-describedby="publish-description-hint" value={values.description} onChange={e => set('description', e.target.value)} required rows={4} className="w-full rounded-lg border border-gray-300 px-4 py-3" /><p id="publish-description-hint" className="mt-1 text-xs text-gray-500">Esta descripción será pública. No incluyas teléfonos, correos ni direcciones exactas.</p></div>
+          <textarea id="publish-description" aria-describedby="publish-description-hint" value={values.description} onChange={e => { set('description', e.target.value); setDescriptionConsent(false); }} required rows={4} className="w-full rounded-lg border border-gray-300 px-4 py-3" /><p id="publish-description-hint" className="mt-1 text-xs text-gray-500">Esta descripción será pública y otras personas podrán copiarla. No incluyas teléfonos, correos, enlaces de contacto ni direcciones exactas. Para proteger tu privacidad y el funcionamiento de ArtoCamello, podremos ocultar o rechazar datos detectados; el filtro no es infalible.</p><label className="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" checked={descriptionConsent} onChange={e => setDescriptionConsent(e.target.checked)} required />Confirmo que revisé la descripción y acepto que sea pública.</label></div>
         <div className="grid gap-5 sm:grid-cols-2"><div>{field('city', 'Ciudad')}<p className="mt-1 text-xs text-gray-500">Escribe solo la ciudad (por ejemplo, Quito); la dirección se mantiene privada.</p></div>{field('location', 'Dirección privada')}</div>
         <div className="grid gap-5 sm:grid-cols-2"><div><label htmlFor="publish-urgency" className="mb-1 block text-sm font-semibold">Urgencia <span aria-hidden="true">*</span></label>
           <select id="publish-urgency" value={values.urgency} onChange={e => set('urgency', e.target.value)} required className="w-full rounded-lg border border-gray-300 px-4 py-3">

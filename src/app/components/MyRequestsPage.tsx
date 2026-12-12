@@ -6,7 +6,7 @@ import {
   Quote, QuoteStatus, QUOTE_STATUS_LABELS,
 } from '@/domain/types';
 import { MAX_PROFESSIONALS_PER_REQUEST } from '@/domain/constants';
-import { listRequestsByClient, cancelRequest, completeRequest, updateServiceRequest, markRequestAttended } from '@/services/requestService';
+import { listRequestsByClient, cancelRequest, completeRequest, updateServiceRequest, markRequestAttended, setDescriptionVisibility } from '@/services/requestService';
 import { listQuotesByRequest, acceptQuote } from '@/services/quoteService';
 import { postReview } from '@/services/professionalService';
 import { getCurrentAuth } from '@/services/authService';
@@ -226,6 +226,7 @@ export function MyRequestsPage() {
                     </div>
 
                     <p className="text-gray-600 text-sm mb-6">{request.description}</p>
+                    {request.visibility === 'marketplace' && <div className="mb-4 text-sm"><p className="mb-2 text-gray-600">{request.descriptionPublic ? 'Descripción pública: puede ser vista y copiada por otras personas.' : 'Descripción oculta públicamente. Revísala antes de hacerla visible; no incluyas datos de contacto ni direcciones.'}</p><button type="button" disabled={actionBusy} className="font-semibold text-blue-700 underline disabled:opacity-50" onClick={async () => { if (!request.descriptionPublic && !window.confirm('¿Confirmas que revisaste la descripción y aceptas hacerla pública? Otras personas podrán copiarla.')) return; setActionBusy(true); setActionError(''); try { await setDescriptionVisibility(request.id, !request.descriptionPublic); await loadRequests(); } catch (cause) { setActionError(cause instanceof Error ? cause.message : 'No se pudo cambiar la visibilidad.'); } finally { setActionBusy(false); } }}>{request.descriptionPublic ? 'Ocultar descripción' : 'Hacer pública la descripción'}</button></div>}
                     <p className="mb-4 text-sm text-gray-700">Presupuesto estimado publicado: <strong className="text-[#101828]">{Number(request.estimatedBudget) > 0 ? `$${Number(request.estimatedBudget).toFixed(2)} USD` : 'No indicado'}</strong></p>
                     {request.visibility === 'marketplace' && request.canEdit === true && (
                       <div className="mb-4">

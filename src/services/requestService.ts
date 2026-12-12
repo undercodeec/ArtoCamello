@@ -27,6 +27,7 @@ export interface CreateRequestPayload {
   categorySlug: string;
   title: string;
   description: string;
+  descriptionPublic?: boolean;
   location: string;
   city: string;
   urgency: UrgencyLevel;
@@ -101,6 +102,13 @@ export async function listPublicServiceRequests(): Promise<PublicServiceRequestP
   const response = await fetch(`${API_URL}/requests/public`);
   if (!response.ok) throw await responseError(response, 'No se pudieron cargar las solicitudes públicas.');
   return response.json();
+}
+
+export async function setDescriptionVisibility(requestId: string, descriptionPublic: boolean): Promise<void> {
+  const token = getAuthToken();
+  if (!token) throw new Error('No autorizado');
+  const response = await fetch(`${API_URL}/requests/${requestId}/description-visibility`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ descriptionPublic }) });
+  if (!response.ok) throw await responseError(response, 'No se pudo cambiar la visibilidad.');
 }
 
 export async function markRequestAttended(requestId: string): Promise<ServiceRequest> {

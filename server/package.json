@@ -16,7 +16,7 @@
     "prisma:seed": "ts-node prisma/seed.ts",
     "prisma:reconcile": "ts-node prisma/reconcile.ts",
     "test:integration": "pnpm run build && node --test --test-concurrency=1 tests/admin.integration.js tests/password-reset.integration.js tests/client-request.integration.js tests/public-request-discovery.integration.js tests/client-account-deletion.integration.js tests/pro-account-deletion.integration.js tests/email-verification.integration.js tests/notification-email.integration.js tests/notification-outbox.integration.js tests/billing.integration.js",
-    "test:security-unit": "pnpm run build && node --test tests/admin-code-guard.unit.js tests/security-helpers.unit.js tests/transfer-notifications.unit.js tests/transfer-receipt.unit.js tests/request-policy.unit.js tests/request-coverage.unit.js tests/billing.unit.js"
+    "test:security-unit": "pnpm run build && node --test tests/admin-code-guard.unit.js tests/security-helpers.unit.js tests/transfer-notifications.unit.js tests/transfer-receipt.unit.js tests/request-policy.unit.js tests/public-description.unit.js tests/request-coverage.unit.js tests/billing.unit.js"
   },
   "dependencies": {
     "@prisma/client": "^6.4.0",
